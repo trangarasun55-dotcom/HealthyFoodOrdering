@@ -1,0 +1,172 @@
+@using System.Text.Json
+@using HealthyFoodOrdering.Models
+@using HealthyFoodOrdering.Data
+@inject ApplicationDbContext DbContext
+
+@{
+    var cartSession = Context.Session.GetString("Cart");
+
+    var cart = string.IsNullOrEmpty(cartSession)
+        ? new List<CartItem>()
+        : JsonSerializer.Deserialize<List<CartItem>>(cartSession);
+
+    var cartCount = cart?.Sum(x => x.Quantity) ?? 0;
+    var footerCategories = DbContext.Categories
+        .Where(c => c.IsActive)
+        .OrderBy(c => c.Name)
+        .Take(8)
+        .ToList();
+    var footerCombos = DbContext.NutritionCombos
+        .Where(c => c.IsActive)
+        .OrderByDescending(c => c.CreatedDate)
+        .Take(5)
+        .ToList();
+}
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Healthy Food Ordering</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet"
+          href="~/css/style.css"
+          asp-append-version="true" />
+
+  </head>
+
+  <body>
+    <header class="navbar">
+      <div class="container nav-content">
+        <div class="logo">
+          <div class="logo-icon">🌿</div>
+          <span>Healthy Food</span>
+        </div>
+
+            <nav>
+                <a class="nav-action" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                <a class="nav-action" asp-area="" asp-controller="Product" asp-action="Index">Products</a>
+                <a class="nav-action" asp-area="" asp-controller="Combo" asp-action="Index">Combos</a>
+                <a class="nav-action" href="/Home/Index#about">About</a>
+                <a class="nav-action" href="/Home/Index#contact">Contact</a>
+                @if (User.Identity.IsAuthenticated)
+                {
+                    <a class="nav-action"
+                           asp-area=""
+                           asp-controller="Order"
+                           asp-action="MyOrders">
+                        My Orders
+                    </a>
+                }
+
+            </nav>
+
+            <div class="header-actions">
+                <a asp-area=""
+                       asp-controller="Cart"
+                       asp-action="Index"
+                       class="cart-btn text-decoration-none">
+                    Cart (<span id="cartCount">@cartCount</span>)
+                </a>
+
+                <partial name="_LoginPartial" />
+            </div>
+      </div>
+    </header>
+
+    @RenderBody()
+
+    <footer class="footer">
+    <div class="container">
+        <div class="footer-top">
+            <p class="footer-badge">Student Project — No Real Orders Processed</p>
+
+            <h2>Ready to Eat Healthy?</h2>
+
+            <p class="footer-text">
+                Browse our menu, add meals to your cart, and explore how this
+                ordering UI works.
+            </p>
+
+            <a class="primary-btn text-decoration-none d-inline-block" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="menu">
+                View the Menu
+            </a>
+        </div>
+
+        <div class="footer-grid">
+            <div>
+                <h3>Healthy Food</h3>
+
+                <p>
+                    A student project for exploring healthy meal ordering. Not a real
+                    business.
+                </p>
+            </div>
+
+            <div>
+                <h4>Explore</h4>
+
+                <a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="home">Home</a>
+                <a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="menu">Menu</a>
+                <a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="categories">Categories</a>
+                <a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="about">About</a>
+                <a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="contact">Contact</a>
+            </div>
+
+            <div>
+                <h4>Menu</h4>
+                @foreach (var category in footerCategories)
+                {
+                    <a asp-area="" asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.Id">@category.Name</a>
+                }
+                @foreach (var combo in footerCombos)
+                {
+                    <a asp-area="" asp-controller="Combo" asp-action="Details" asp-route-id="@combo.Id">@combo.ComboName</a>
+                }
+            </div>
+        </div>
+    </div>
+</footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/app.js"
+            asp-append-version="true"></script>
+    <script>
+        function setActiveNav() {
+            const currentPath = window.location.pathname.toLowerCase();
+            const currentHash = window.location.hash;
+
+            document.querySelectorAll(".nav-action").forEach(link => {
+                const linkUrl = new URL(link.href, window.location.origin);
+                const samePath = linkUrl.pathname.toLowerCase() === currentPath;
+                const active = samePath && (
+                    linkUrl.hash
+                        ? linkUrl.hash === currentHash
+                        : !currentHash
+                );
+
+                link.classList.toggle("is-active", active);
+                link.classList.remove("is-pressing");
+            });
+        }
+
+        setActiveNav();
+        window.addEventListener("hashchange", setActiveNav);
+
+        document.querySelectorAll(".nav-action").forEach(link => {
+            link.addEventListener("click", () => {
+                document.querySelectorAll(".nav-action").forEach(item => item.classList.remove("is-pressing"));
+                link.classList.add("is-pressing");
+                window.setTimeout(setActiveNav, 80);
+            });
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+

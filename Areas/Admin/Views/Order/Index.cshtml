@@ -1,0 +1,156 @@
+@model IEnumerable<HealthyFoodOrdering.Models.Order>
+@{
+    ViewData["Title"] = "Quản lý đơn hàng";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container py-5">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="admin-title text-success mb-1">
+                <span class="admin-title-icon"><i class="fas fa-receipt"></i></span>
+                Quản lý đơn hàng
+            </h2>
+            <p class="text-muted mb-0">Theo dõi và cập nhật trạng thái đơn hàng theo đúng quy trình.</p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle shadow-sm bg-white">
+            <thead class="admin-table-header">
+                <tr>
+                    <th>Mã</th>
+                    <th>Khách hàng</th>
+                    <th>Ngày đặt</th>
+                    <th>Tổng tiền</th>
+                    <th>Trạng thái</th>
+                    <th class="text-center">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="fw-bold text-primary">#@item.Id</td>
+                        <td>@item.ReceiverName</td>
+                        <td>@item.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="fw-bold text-danger">@item.TotalAmount.ToString("N0") VND</td>
+                        <td>
+                            <span class="badge @OrderStatus.GetBadgeClass(item.Status)">
+                                @OrderStatus.GetDisplayName(item.Status, item.PaymentMethod)
+                            </span>
+                        </td>
+                        <td class="text-center admin-action-cell">
+                            <div class="order-actions">
+                                <a asp-area="Admin"
+                                   asp-controller="Order"
+                                   asp-action="Details"
+                                   asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-detail action-btn">
+                                    Chi tiết
+                                </a>
+
+                                @if (item.Status == OrderStatus.WaitingConfirm)
+                                {
+                                    <a asp-area="Admin"
+                                       asp-controller="Order"
+                                       asp-action="ConfirmPayment"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-success btn-sm btn-action action-btn">
+                                        Xác nhận thanh toán
+                                    </a>
+                                }
+                                else if (item.Status == OrderStatus.WaitingPayment)
+                                {
+                                    <span class="btn btn-sm btn-light border disabled btn-action action-btn">
+                                        @(item.PaymentMethod == "QR" ? "Chờ chuyển khoản" : "Chờ khách thanh toán")
+                                    </span>
+                                }
+                                else if (item.Status != OrderStatus.Completed && item.Status != OrderStatus.Cancelled)
+                                {
+                                    <a asp-area="Admin"
+                                       asp-controller="Order"
+                                       asp-action="UpdateStatus"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-update btn-action action-btn">
+                                        Cập nhật trạng thái
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="btn btn-sm btn-light border disabled btn-action action-btn">
+                                        Đã kết thúc
+                                    </span>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<style>
+
+    .btn-detail {
+        background: #eff6ff;
+        color: #2563eb;
+        border: 1px solid #2563eb;
+        font-weight: 600;
+    }
+
+        .btn-detail:hover {
+            background: #2563eb;
+            color: white;
+        }
+
+    .admin-action-cell {
+        min-width: 290px;
+    }
+
+    .order-actions {
+        display: grid;
+        grid-template-columns: 88px 168px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        white-space: nowrap;
+    }
+
+    .order-actions .action-btn {
+        width: 100%;
+        min-height: 31px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn-update {
+        background: #2f7d4f;
+        border: none;
+        color: white;
+        font-weight: 600;
+    }
+
+        .btn-update:hover {
+            background: #24633e;
+        }
+
+    .admin-table-header th {
+        background-color: #2f7d4f !important;
+        color: white !important;
+        border-color: #2f7d4f !important;
+    }
+</style>

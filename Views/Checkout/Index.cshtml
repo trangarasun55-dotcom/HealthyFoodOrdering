@@ -1,0 +1,155 @@
+﻿@model HealthyFoodOrdering.ViewModels.CheckoutVM
+
+<div class="container mt-4" style="max-width:760px;">
+    <h2>Thông Tin Đặt Hàng</h2>
+    <form asp-action="PlaceOrder" method="post" class="card p-4 shadow-sm">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly"
+             class="alert alert-danger">
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label fw-bold">
+                Họ và tên
+            </label>
+
+            <input asp-for="ReceiverName"
+                   class="form-control"
+                   autocomplete="name"
+                   placeholder="Nguyễn Văn A" />
+
+            <span asp-validation-for="ReceiverName"
+                  class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-bold">
+                Số điện thoại
+            </label>
+
+            <input asp-for="Phone"
+                   class="form-control"
+                   autocomplete="tel"
+                   placeholder="VD: 0987654321" />
+
+            <span asp-validation-for="Phone"
+                  class="text-danger small"></span>
+        </div>
+
+        <input asp-for="Address" type="hidden" />
+
+        <div class="mb-3">
+            <label class="form-label fw-bold">
+                Loại địa chỉ
+            </label>
+
+            <select asp-for="AddressType" class="form-select">
+                <option value="Nhà riêng">Nhà riêng</option>
+                <option value="Công ty">Công ty</option>
+            </select>
+
+            <span asp-validation-for="AddressType"
+                  class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-bold">
+                Địa chỉ cụ thể
+            </label>
+
+            <input asp-for="Street"
+                   class="form-control"
+                   autocomplete="street-address"
+                   placeholder="Số nhà, tên đường" />
+
+            <span asp-validation-for="Street"
+                  class="text-danger small"></span>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label class="form-label fw-bold">
+                    Thôn/Phường/Xã
+                </label>
+
+                <input asp-for="Ward"
+                       class="form-control"
+                       placeholder="VD: Phường 1" />
+
+                <span asp-validation-for="Ward"
+                      class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label class="form-label fw-bold">
+                    Quận/Huyện
+                </label>
+
+                <input asp-for="District"
+                       class="form-control"
+                       placeholder="VD: Quận 1" />
+
+                <span asp-validation-for="District"
+                      class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label class="form-label fw-bold">
+                    Tỉnh/Thành phố
+                </label>
+
+                <input asp-for="Province"
+                       class="form-control"
+                       placeholder="VD: TP. Hồ Chí Minh" />
+
+                <span asp-validation-for="Province"
+                      class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-bold">
+                Hình thức thanh toán
+            </label>
+
+            <select asp-for="PaymentMethod"
+                    class="form-select">
+
+                <option value="COD">
+                    Thanh toán khi nhận hàng (COD)
+                </option>
+
+                <option value="QR">
+                    Chuyển khoản QR ngân hàng
+                </option>
+
+            </select>
+
+            <span asp-validation-for="PaymentMethod"
+                    class="text-danger small"></span>
+        </div>
+
+        <button type="submit" class="btn btn-success w-100 btn-lg mt-5">Đặt hàng</button>
+    </form>
+</div>
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        document.querySelector("form")?.addEventListener("submit", function () {
+            const parts = [
+                document.getElementById("Street")?.value,
+                document.getElementById("Ward")?.value,
+                document.getElementById("District")?.value,
+                document.getElementById("Province")?.value
+            ].filter(value => value && value.trim().length > 0);
+
+            const address = document.getElementById("Address");
+            if (address) {
+                address.value = parts.join(", ");
+            }
+        });
+    </script>
+}

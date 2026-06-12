@@ -1,0 +1,199 @@
+@model HealthyFoodOrdering.Models.NutritionCombo
+@{
+    ViewData["Title"] = "Tạo Combo";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var products = ViewBag.Products as IEnumerable<HealthyFoodOrdering.Models.Product>
+        ?? Enumerable.Empty<HealthyFoodOrdering.Models.Product>();
+}
+
+@functions {
+    private static string ProductImage(string? image)
+    {
+        if (string.IsNullOrWhiteSpace(image))
+        {
+            return "/images/products/p1.jpg";
+        }
+
+        image = image.Trim().Replace("\\", "/");
+        return image.StartsWith("/") ? image : "/" + image.TrimStart('/');
+    }
+}
+
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Tạo combo dinh dưỡng</h1>
+            <p class="text-muted mb-0">Chọn món ăn, nhập thông tin bán hàng và hệ thống sẽ tự tính dinh dưỡng.</p>
+        </div>
+        <a asp-area="" asp-controller="Combo" asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">
+            Quay lại
+        </a>
+    </div>
+
+    <form asp-area="Admin" asp-controller="Combo" asp-action="Create" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-success text-white rounded-top-4 py-3">
+                        <h5 class="mb-0 fw-bold">Thông tin combo</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="mb-3">
+                            <label asp-for="ComboName" class="form-label fw-semibold">Tên combo</label>
+                            <input asp-for="ComboName" class="form-control form-control-lg" placeholder="Ví dụ: Combo eat clean buổi trưa" required />
+                            <span asp-validation-for="ComboName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label fw-semibold">Mô tả</label>
+                            <textarea asp-for="Description" rows="4" class="form-control" placeholder="Mô tả lợi ích, khẩu phần và mục tiêu dinh dưỡng"></textarea>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="GoalType" class="form-label fw-semibold">Mục tiêu</label>
+                                <input asp-for="GoalType" class="form-control" placeholder="Giảm cân, tăng cơ..." />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="DiscountPercent" class="form-label fw-semibold">Giảm giá (%)</label>
+                                <input asp-for="DiscountPercent" type="number" min="0" max="100" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <label asp-for="ImageUrl" class="form-label fw-semibold">Ảnh combo</label>
+                            <input asp-for="ImageUrl" class="form-control" placeholder="/images/combos/combo1.png" />
+                            <div class="form-text">Có thể dùng ảnh trong wwwroot, ví dụ `/images/combos/combo1.png`.</div>
+                        </div>
+
+                        <div class="mt-3">
+                            <label class="form-label fw-semibold">Hoặc chọn ảnh từ máy</label>
+                            <input type="file" name="imageFile" class="form-control" accept="image/*" />
+                        </div>
+
+                        <div class="mt-3">
+                            <label asp-for="Thumbnail" class="form-label fw-semibold">Ảnh thumbnail dự phòng</label>
+                            <input asp-for="Thumbnail" class="form-control" placeholder="/images/combos/combo1.png" />
+                        </div>
+
+                        <div class="admin-switch-group mt-4">
+                            <div class="form-check form-switch admin-switch">
+                                <input asp-for="Featured" class="form-check-input" type="checkbox" />
+                                <label asp-for="Featured" class="form-check-label fw-semibold">Nổi bật</label>
+                            </div>
+                            <div class="form-check form-switch admin-switch">
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+                                <label asp-for="IsActive" class="form-check-label fw-semibold">Đang bán</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3">Tổng dinh dưỡng tạm tính</h5>
+                        <div class="row row-cols-2 g-3">
+                            <div class="col"><div class="p-3 bg-danger-subtle text-danger rounded-4 text-center"><div id="totalCalories" class="fs-4 fw-bold">0</div><small>Calories</small></div></div>
+                            <div class="col"><div class="p-3 combo-label-green rounded-4 text-center"><div id="totalProtein" class="fs-4 fw-bold">0.0g</div><small>Protein</small></div></div>
+                            <div class="col"><div class="p-3 bg-primary-subtle text-primary rounded-4 text-center"><div id="totalCarbs" class="fs-4 fw-bold">0.0g</div><small>Carbs</small></div></div>
+                            <div class="col"><div class="p-3 combo-label-yellow rounded-4 text-center"><div id="totalFat" class="fs-4 fw-bold">0.0g</div><small>Fat</small></div></div>
+                        </div>
+                        <div class="border-top mt-3 pt-3 d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold">Tổng giá</span>
+                            <span id="totalPrice" class="fs-4 fw-bold text-success">0 VNĐ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-header bg-white rounded-top-4 py-3">
+                        <h5 class="fw-bold mb-0">Chọn sản phẩm trong combo</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush product-picker">
+                            @foreach (var product in products)
+                            {
+                                <label class="list-group-item d-flex gap-3 align-items-center p-3 product-row">
+                                    <input class="form-check-input product-check mt-0"
+                                           type="checkbox"
+                                           name="selectedProducts"
+                                           value="@product.Id"
+                                           data-calories="@product.Calories"
+                                           data-protein="@product.Protein.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                           data-carbs="@product.Carbs.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                           data-fat="@product.Fat.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                           data-price="@product.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                                    <img src="@ProductImage(product.ImageUrl)"
+                                         alt="@product.Name"
+                                         class="rounded-3 border"
+                                         style="width:72px;height:72px;object-fit:cover;"
+                                         onerror="this.onerror=null;this.src='/images/products/p1.jpg';" />
+                                    <span class="flex-grow-1">
+                                        <span class="d-block fw-bold">@product.Name</span>
+                                        <span class="text-muted small">@product.Calories kcal · @product.Protein.ToString("F1")g protein</span>
+                                    </span>
+                                    <span class="badge combo-label-green rounded-pill px-3 py-2">@product.Price.ToString("N0") VNĐ</span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-3 mt-4">
+                    <a asp-area="" asp-controller="Combo" asp-action="Index" class="btn btn-outline-secondary btn-lg rounded-pill px-4">Hủy</a>
+                    <button type="submit" class="btn btn-success btn-lg rounded-pill px-5 fw-bold text-white">Lưu combo</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    (function () {
+        const checks = document.querySelectorAll('.product-check');
+        const money = new Intl.NumberFormat('vi-VN');
+
+        function numberValue(input, name) {
+            return Number(input.dataset[name] || 0);
+        }
+
+        function recalc() {
+            let calories = 0, protein = 0, carbs = 0, fat = 0, price = 0;
+            checks.forEach(input => {
+                if (!input.checked) return;
+                calories += numberValue(input, 'calories');
+                protein += numberValue(input, 'protein');
+                carbs += numberValue(input, 'carbs');
+                fat += numberValue(input, 'fat');
+                price += numberValue(input, 'price');
+            });
+
+            document.getElementById('totalCalories').textContent = calories;
+            document.getElementById('totalProtein').textContent = protein.toFixed(1) + 'g';
+            document.getElementById('totalCarbs').textContent = carbs.toFixed(1) + 'g';
+            document.getElementById('totalFat').textContent = fat.toFixed(1) + 'g';
+            document.getElementById('totalPrice').textContent = money.format(price) + ' VNĐ';
+        }
+
+        checks.forEach(input => input.addEventListener('change', recalc));
+        recalc();
+    })();
+</script>
+
+<style>
+    .combo-label-green {
+        background-color: #198754 !important;
+        color: #ffffff !important;
+    }
+
+    .combo-label-yellow {
+        background-color: #fff3cd !important;
+        color: #b58100 !important;
+        border: 1px solid #ffd966;
+    }
+</style>

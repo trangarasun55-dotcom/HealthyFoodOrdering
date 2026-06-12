@@ -1,0 +1,263 @@
+@model HealthyFoodOrdering.Models.NutritionCombo
+@{
+    ViewData["Title"] = Model.ComboName;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var hasDiscount = Model.DiscountPercent > 0;
+    var finalPrice = hasDiscount
+        ? Model.TotalPrice * (1 - Model.DiscountPercent / 100m)
+        : Model.TotalPrice;
+}
+
+@functions {
+    private static string ComboImage(HealthyFoodOrdering.Models.NutritionCombo combo)
+    {
+        var image = !string.IsNullOrWhiteSpace(combo.ImageUrl)
+            ? combo.ImageUrl
+            : combo.Thumbnail;
+
+        if (string.IsNullOrWhiteSpace(image))
+        {
+            return "/images/combos/combo1.png";
+        }
+
+        image = image.Trim().Replace("\\", "/");
+        return image.StartsWith("/") ? image : "/" + image.TrimStart('/');
+    }
+
+    private static string ProductImage(HealthyFoodOrdering.Models.Product? product)
+    {
+        var image = product?.ImageUrl;
+        if (string.IsNullOrWhiteSpace(image))
+        {
+            return "/images/products/p1.jpg";
+        }
+
+        image = image.Trim().Replace("\\", "/");
+        return image.StartsWith("/") ? image : "/" + image.TrimStart('/');
+    }
+}
+
+<div class="bg-light border-bottom py-2">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item">
+                    <a asp-controller="Home" asp-action="Index" class="text-decoration-none">Trang chủ</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a asp-controller="Combo" asp-action="Index" class="text-decoration-none">Combo dinh dưỡng</a>
+                </li>
+                <li class="breadcrumb-item active text-truncate" style="max-width: 240px;">@Model.ComboName</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-5 align-items-start">
+            <div class="col-lg-5">
+                <div class="position-relative rounded-4 overflow-hidden shadow-sm border bg-white">
+                    <img src="@ComboImage(Model)"
+                         alt="@Model.ComboName"
+                         class="w-100"
+                         style="height: 420px; object-fit: cover;"
+                         onerror="this.onerror=null;this.src='/images/combos/combo1.png';" />
+
+                    <div class="position-absolute top-0 start-0 m-3 d-flex flex-wrap gap-2">
+                        @if (!string.IsNullOrWhiteSpace(Model.GoalType))
+                        {
+                            <span class="badge combo-label-green rounded-pill px-3 py-2">@Model.GoalType</span>
+                        }
+                        @if (Model.Featured)
+                        {
+                            <span class="badge combo-label-yellow rounded-pill px-3 py-2">Nổi bật</span>
+                        }
+                    </div>
+
+                    @if (hasDiscount)
+                    {
+                        <span class="badge bg-danger position-absolute top-0 end-0 m-3 rounded-pill px-3 py-2">
+                            -@Model.DiscountPercent%
+                        </span>
+                    }
+                </div>
+
+                <div class="row g-3 mt-3 text-center">
+                    <div class="col-4">
+                        <div class="bg-white border rounded-4 p-3 h-100">
+                            <div class="fw-bold text-success fs-5">@Model.SoldQuantity</div>
+                            <div class="text-muted small">Đã bán</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="bg-white border rounded-4 p-3 h-100">
+                            <div class="fw-bold text-success fs-5">@Model.ComboDetails.Count</div>
+                            <div class="text-muted small">Món ăn</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="bg-white border rounded-4 p-3 h-100">
+                            <div class="fw-bold text-success fs-5">@Model.TotalCalories</div>
+                            <div class="text-muted small">kcal</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <h1 class="fw-bold mb-3">@Model.ComboName</h1>
+                <p class="text-muted fs-5 mb-4" style="line-height: 1.75;">@Model.Description</p>
+
+                <div class="p-4 rounded-4 mb-4" style="background:#f0faf4; border:1px solid #b7e4c7;">
+                    @if (hasDiscount)
+                    {
+                        <div class="text-muted text-decoration-line-through mb-1">@Model.TotalPrice.ToString("N0") VNĐ</div>
+                    }
+                    <div class="fw-bold text-success" style="font-size: 2rem;">@finalPrice.ToString("N0") VNĐ</div>
+                </div>
+
+                <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+                    <div class="col">
+                        <div class="border rounded-4 p-3 text-center h-100">
+                            <div class="fw-bold text-danger fs-4">@Model.TotalCalories</div>
+                            <div class="text-muted small">Calories</div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="border rounded-4 p-3 text-center h-100 combo-metric-green">
+                            <div class="fw-bold fs-4">@Model.TotalProtein.ToString("F1")g</div>
+                            <div class="text-muted small">Protein</div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="border rounded-4 p-3 text-center h-100">
+                            <div class="fw-bold text-primary fs-4">@Model.TotalCarbs.ToString("F1")g</div>
+                            <div class="text-muted small">Carbs</div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="border rounded-4 p-3 text-center h-100 combo-metric-yellow">
+                            <div class="fw-bold fs-4">@Model.TotalFat.ToString("F1")g</div>
+                            <div class="text-muted small">Fat</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <a asp-controller="Cart"
+                       asp-action="AddCombo"
+                       asp-route-id="@Model.Id"
+                       class="btn btn-success btn-lg px-5 fw-bold rounded-pill shadow-sm text-white">
+                        Thêm vào giỏ hàng
+                    </a>
+                    <a asp-controller="Combo"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary btn-lg px-4 rounded-pill">
+                        Xem combo khác
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+    .combo-label-green,
+    .combo-metric-green {
+        background-color: #198754 !important;
+        color: #ffffff !important;
+        border-color: #198754 !important;
+    }
+
+    .combo-metric-green .text-muted {
+        color: rgba(255,255,255,.85) !important;
+    }
+
+    .combo-label-yellow,
+    .combo-metric-yellow {
+        background-color: #fff3cd !important;
+        color: #b58100 !important;
+        border-color: #ffd966 !important;
+    }
+
+    .combo-metric-yellow .text-muted {
+        color: #8a6400 !important;
+    }
+</style>
+
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+            <div>
+                <h2 class="fw-bold mb-1">Thành phần trong combo</h2>
+                <p class="text-muted mb-0">Các món ăn tạo nên tổng dinh dưỡng của combo này.</p>
+            </div>
+            <span class="badge bg-success rounded-pill px-3 py-2">@Model.ComboDetails.Count món</span>
+        </div>
+
+        @if (!Model.ComboDetails.Any())
+        {
+            <div class="alert alert-light border rounded-4 text-center mb-0">
+                Chưa có thông tin thành phần cho combo này.
+            </div>
+        }
+        else
+        {
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
+                @foreach (var detail in Model.ComboDetails)
+                {
+                    var p = detail.Product;
+
+                    <div class="col">
+                        <article class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden">
+                            <img src="@ProductImage(p)"
+                                 alt="@(p?.Name ?? "Sản phẩm")"
+                                 style="height: 180px; object-fit: cover;"
+                                 onerror="this.onerror=null;this.src='/images/products/p1.jpg';" />
+
+                            <div class="card-body d-flex flex-column p-4">
+                                @if (p == null)
+                                {
+                                    <h5 class="fw-bold text-danger mb-2">Sản phẩm không còn tồn tại</h5>
+                                    <p class="text-muted mb-0">Thành phần này đã bị xóa khỏi hệ thống.</p>
+                                }
+                                else
+                                {
+                                    <h5 class="fw-bold mb-2">@p.Name</h5>
+                                    <p class="text-muted small flex-grow-1">@p.Description</p>
+
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-6">
+                                            <div class="bg-danger-subtle text-danger rounded-3 p-2 text-center fw-semibold">@p.Calories kcal</div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="combo-label-green rounded-3 p-2 text-center fw-semibold">@p.Protein.ToString("F1")g protein</div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="bg-primary-subtle text-primary rounded-3 p-2 text-center fw-semibold">@p.Carbs.ToString("F1")g carbs</div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="combo-label-yellow rounded-3 p-2 text-center fw-semibold">@p.Fat.ToString("F1")g fat</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                                        <div class="fw-bold text-success">@p.FinalPrice.ToString("N0") VNĐ</div>
+                                        <a asp-controller="Product"
+                                           asp-action="Details"
+                                           asp-route-id="@p.Id"
+                                           class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
+                                            Xem món
+                                        </a>
+                                    </div>
+                                }
+                            </div>
+                        </article>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

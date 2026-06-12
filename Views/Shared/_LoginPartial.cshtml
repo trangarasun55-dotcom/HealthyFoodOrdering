@@ -1,0 +1,47 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using HealthyFoodOrdering.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<div class="login-actions">
+    @if (SignInManager.IsSignedIn(User))
+    {
+        var user = await UserManager.GetUserAsync(User);
+    
+        @if (User.IsInRole("Admin"))
+        {
+            <button type="button" class="btn btn-warning fw-bold header-btn"
+                    onclick="window.location.href='@Url.Action("Index", "Admin", new { area = "Admin" })'">
+                Admin Panel
+            </button>
+        }
+
+        <button type="button" class="secondary-btn header-btn"
+                onclick="window.location.href='@Url.Action("Logout", "Account", new { area = "" })'">
+            Logout
+        </button>
+
+        <span class="header-user-name">
+            Hi, @(user?.FullName ?? User.Identity?.Name)!
+        </span>
+
+        @if (!string.IsNullOrEmpty(user?.Avatar))
+        {
+            <img src="/images/avatars/@user.Avatar"
+                 class="header-avatar"
+                 onclick="window.location.href='@Url.Action("Profile", "Account", new { area = "" })'"
+                 title="Xem hồ sơ cá nhân" />
+        }
+        else
+        {
+            <i class="fas fa-user-circle header-profile-icon"
+               onclick="window.location.href='@Url.Action("Profile", "Account", new { area = "" })'"
+               title="Xem hồ sơ cá nhân"></i>
+        }
+    }
+    else
+    {
+        <button type="button" class="secondary-btn header-btn" onclick="window.location.href='@Url.Action("Login", "Account", new { area = "" })'">Login</button>
+        <button type="button" class="primary-btn header-btn" onclick="window.location.href='@Url.Action("Login", "Account", new { area = "" })?tab=register'">Register</button>
+    }
+</div>

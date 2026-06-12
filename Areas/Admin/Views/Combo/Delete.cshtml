@@ -1,0 +1,90 @@
+@model HealthyFoodOrdering.Models.NutritionCombo
+@{
+    ViewData["Title"] = "Xóa Combo";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    string image = !string.IsNullOrWhiteSpace(Model.ImageUrl)
+        ? Model.ImageUrl
+        : Model.Thumbnail;
+
+    if (string.IsNullOrWhiteSpace(image))
+    {
+        image = "/images/combos/combo1.png";
+    }
+    else if (!image.StartsWith("/"))
+    {
+        image = "/" + image.TrimStart('/');
+    }
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="row g-0">
+                    <div class="col-md-5">
+                        <img src="@image"
+                             alt="@Model.ComboName"
+                             class="w-100 h-100"
+                             style="min-height: 360px; object-fit: cover;"
+                             onerror="this.onerror=null;this.src='/images/combos/combo1.png';" />
+                    </div>
+                    <div class="col-md-7">
+                        <div class="card-body p-4 p-lg-5">
+                            <span class="badge bg-danger rounded-pill px-3 py-2 mb-3">Xác nhận xóa</span>
+                            <h1 class="h3 fw-bold mb-2">@Model.ComboName</h1>
+                            <p class="text-muted">@Model.Description</p>
+
+                            <div class="alert alert-warning rounded-4">
+                                Thao tác này sẽ xóa combo và các liên kết thành phần trong combo. Dữ liệu sản phẩm gốc không bị xóa.
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-6">
+                                    <div class="border rounded-4 p-3">
+                                        <div class="text-muted small">Tổng giá</div>
+                                        <div class="fw-bold text-success">@Model.TotalPrice.ToString("N0") VNĐ</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="border rounded-4 p-3">
+                                        <div class="text-muted small">Thành phần</div>
+                                        <div class="fw-bold">@Model.ComboDetails.Count món</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if (Model.ComboDetails.Any())
+                            {
+                                <div class="mb-4">
+                                    <div class="fw-semibold mb-2">Sản phẩm trong combo</div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @foreach (var item in Model.ComboDetails)
+                                        {
+                                            <span class="badge bg-light text-dark border rounded-pill px-3 py-2">
+                                                @(item.Product?.Name ?? $"Product #{item.ProductId}")
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+
+                            <form asp-area="Admin" asp-controller="Combo" asp-action="Delete" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" asp-for="Id" />
+                                <div class="d-flex flex-wrap gap-3">
+                                    <a asp-area="" asp-controller="Combo" asp-action="Index" class="btn btn-outline-secondary btn-lg rounded-pill px-4">
+                                        Hủy
+                                    </a>
+                                    <button type="submit" class="btn btn-danger btn-lg rounded-pill px-5 fw-bold">
+                                        Xóa combo
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
